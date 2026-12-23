@@ -31,17 +31,17 @@ The API URL comes from `REACT_APP_BACKEND_URL` (default `http://localhost:5000`)
 - **Login:** shows the server's error message. The token and user (with `weddingId`) are kept in localStorage.
 - **Session handling:** `/dashboard` redirects to `/login` without a token. Any 401 from a logged-in API call clears the session and redirects to `/login`.
 - **Dashboard tabs:**
-  1. **Overview:** stat cards (gifts booked out of total, wishes received, invites by RSVP status, guests attending out of guests invited) and a share box for the wedding page link (Copy, WhatsApp, Open).
-  2. **Wedding details:** edit title, date, venue and description.
+  1. **Overview:** stat cards (gifts booked out of total, wishes received with how many wait for approval, invites by RSVP status, guests attending out of guests invited) and a share box for the wedding page link (Copy, Open).
+  2. **Wedding details:** edit title, date, time, time zone, venue and description; set an **RSVP deadline**; pick the **invitation card design** (Floral, Classic Gold, Minimal, Royal) from live previews.
   3. **Gifts:** table with name, price, link, status, booked by and booked at. Add, edit (popup), release a booked gift, and delete. Delete is disabled on booked gifts ("Release it first").
-  4. **Invites:** add a guest (name, email, phone, relation, 1–20 guests, private note). Each row has Copy invite link, WhatsApp, Email (when there's an email), Set RSVP by hand, Edit and Delete. Filter chips (All / Pending / Attending / Declined) and an "X of Y guests attending" summary.
-  5. **Wishes:** wishes received from guests.
+  4. **Invites:** add a guest (name, email, phone, relation, 1–20 guests, private note). Each row has Copy invite link, **Send email** / **Resend** (when there's an email; sent by the backend with the chosen card design), Set RSVP by hand, Edit and Delete. An **Emailed** column shows when each invite was sent. **Email all unsent** sends every invite not emailed yet, and **Export guest list** downloads a CSV (opens in Excel). Filter chips (All / Pending / Attending / Declined) and an "X of Y guests attending" summary.
+  5. **Wishes:** new wishes wait under "Waiting for approval" until the couple approves them; approved ones can be hidden again or deleted. The tab shows how many are waiting.
   6. **Account:** change couple name and email; change password (with confirmation).
 - The dashboard reloads its data when the browser tab becomes visible again, so new RSVPs, bookings and wishes appear without a manual refresh. Stats are counted in the browser from the loaded lists, using the same formula as the backend.
 
 ### Guests
-- **Wedding page:** header with couple name, title, date, venue and description. Send a wish (up to 1000 characters). Book a gift by entering a name; if someone else booked it first, the guest sees "Gift already booked" and the gift shows as booked. An unknown or malformed link shows "Wedding not found".
-- **RSVP page:** "Hi {name}, you're invited!" with the wedding details. Choose **Attending** (with how many will come, when the invite is for more than one guest) or **Can't make it**, then see a thank-you message. The answer can be changed later. Links to the wedding page. An invalid link shows "This invite link is not valid."
+- **Wedding page:** header with couple name, title, date, venue and description. Send a wish (up to 1000 characters); it appears, signed "Anonymous", once the couple approves it. Book a gift by entering a name; if someone else booked it first, the guest sees "Gift already booked" and the gift shows as booked. An unknown or malformed link shows "Wedding not found".
+- **RSVP page:** the invitation card in the couple's chosen design, addressed to the guest. Choose **Attending** (with how many will come, when the invite is for more than one guest) or **Can't make it**, then see a thank-you message. The answer can be changed until the RSVP deadline (shown on the page); after it, the page says RSVPs are closed. Links to the wedding page. An invalid link shows "This invite link is not valid."
 
 ### Across the app
 - Every button that calls the API shows a loading state and can't be submitted twice.

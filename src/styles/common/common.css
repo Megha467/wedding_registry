@@ -99,15 +99,6 @@
   background: var(--red-bg);
 }
 
-.btn-whatsapp {
-  background: #25d366;
-  color: #fff;
-}
-
-.btn-whatsapp:hover {
-  background: #1ebe5b;
-}
-
 .btn-link {
   background: none;
   border: none;

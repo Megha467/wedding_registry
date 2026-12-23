@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import NotFound from "../components/notFound";
 import { publicGET, publicPOST } from "../apis/service";
-import { formatDate } from "../utils/helpers";
+import InvitationCard from "../components/invitationCard";
+import { formatDate, rememberInvite } from "../utils/helpers";
 import "../styles/publicDashboard/WeddingPage.css";
 import "../styles/invite/invitePage.css";
 
 const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
 
-function RsvpSummary({ invite, justResponded, onChange }) {
+function RsvpSummary({ invite, justResponded, onChange, canChange }) {
   const attending = invite.rsvpStatus === "attending";
   return (
     <div className={`rsvp-summary rsvp-summary--${invite.rsvpStatus}`}>
@@ -27,15 +28,21 @@ function RsvpSummary({ invite, justResponded, onChange }) {
             : "Can't make it"}
         </strong>
       </p>
-      <button type="button" className="btn-link" onClick={onChange}>
-        Change my answer
-      </button>
+      {attending && invite.songRequest && (
+        <p className="rsvp-song">🎵 Your song for the DJ: <strong>{invite.songRequest}</strong></p>
+      )}
+      {canChange && (
+        <button type="button" className="btn-link" onClick={onChange}>
+          Change my answer
+        </button>
+      )}
     </div>
   );
 }
 
 function RsvpChoices({ invite, submitting, onSubmit, onCancel }) {
   const [count, setCount] = useState(invite.attendingCount || invite.guestsCount);
+  const [song, setSong] = useState(invite.songRequest || "");
 
   return (
     <div className="rsvp-choices">
@@ -52,11 +59,23 @@ function RsvpChoices({ invite, submitting, onSubmit, onCancel }) {
         </label>
       )}
 
+      <label className="rsvp-song-input">
+        🎵 A song you'd love the DJ to play <small>(optional)</small>
+        <input
+          type="text"
+          value={song}
+          onChange={(e) => setSong(e.target.value)}
+          maxLength={200}
+          placeholder="Song name and artist"
+          disabled={!!submitting}
+        />
+      </label>
+
       <div className="rsvp-buttons">
         <button
           className="rsvp-btn rsvp-btn--yes"
           disabled={!!submitting}
-          onClick={() => onSubmit({ status: "attending", attendingCount: count })}
+          onClick={() => onSubmit({ status: "attending", attendingCount: count, songRequest: song.trim() })}
         >
           {submitting === "attending" ? "Saving..." : "🎉 Attending"}
         </button>
@@ -93,7 +112,10 @@ function InvitePage() {
     setLoading(true);
     setError(null);
     try {
-      setData(await publicGET(`api/invites/${encodeURIComponent(inviteCode)}`));
+      const result = await publicGET(`api/invites/${encodeURIComponent(inviteCode)}`);
+      setData(result);
+      // So the wedding page can fill in this guest's name, even when opened from the plain link.
+      rememberInvite(result.wedding._id, inviteCode);
     } catch (err) {
       setError(err);
     } finally {
@@ -142,32 +164,51 @@ function InvitePage() {
   }
 
   const { invite, wedding } = data;
-  const date = formatDate(wedding.date);
   const responded = invite.rsvpStatus !== "pending";
+  const rsvpOpen = wedding.rsvpOpen !== false;
+  const deadline = formatDate(wedding.rsvpDeadline);
 
   return (
     <div className="container">
-      <div className="hero invite-hero">
-        <p className="hero-eyebrow">Hi {invite.name}, you're invited! 💌</p>
-        <h1>{wedding.coupleName || wedding.title}</h1>
-        {wedding.coupleName && wedding.title && <p className="hero-title">{wedding.title}</p>}
-        {date && <p className="hero-date">📅 {date}</p>}
-        {wedding.venue && <p className="hero-date">📍 {wedding.venue}</p>}
-        {wedding.description && <p className="hero-description">{wedding.description}</p>}
-      </div>
+      <InvitationCard template={wedding.cardTemplate} wedding={wedding} guestName={invite.name} />
+
+      {invite.guestMessage && (
+        <section className="guest-message">
+          <p className="guest-message__label">A note for you</p>
+          <p className="guest-message__text">{invite.guestMessage}</p>
+          {wedding.coupleName && <p className="guest-message__from">— {wedding.coupleName}</p>}
+        </section>
+      )}
 
       <section className="rsvp-card">
         <h2>RSVP</h2>
+        {deadline && rsvpOpen && (
+          <p className="rsvp-deadline">
+            Please reply by <strong>{deadline}</strong>. You can change your answer until then.
+          </p>
+        )}
 
-        {responded && !editing ? (
-          <RsvpSummary
-            invite={invite}
-            justResponded={justResponded}
-            onChange={() => {
-              setEditing(true);
-              setJustResponded(false);
-            }}
-          />
+        {!rsvpOpen && !responded ? (
+          <p className="rsvp-deadline rsvp-deadline--closed">
+            RSVPs closed on {deadline}. Please contact the couple directly.
+          </p>
+        ) : responded && !editing ? (
+          <>
+            <RsvpSummary
+              invite={invite}
+              justResponded={justResponded}
+              canChange={rsvpOpen}
+              onChange={() => {
+                setEditing(true);
+                setJustResponded(false);
+              }}
+            />
+            {!rsvpOpen && (
+              <p className="rsvp-deadline rsvp-deadline--closed">
+                RSVPs closed on {deadline}. To change your answer, please contact the couple.
+              </p>
+            )}
+          </>
         ) : (
           <RsvpChoices
             invite={invite}
@@ -182,8 +223,11 @@ function InvitePage() {
 
       <section className="invite-links">
         <h2>Celebrate with us 💝</h2>
-        <p>Leave the couple a wish or pick a gift from their registry.</p>
-        <Link className="btn btn-primary" to={`/wedding/${wedding._id}`}>
+        <p>Leave the couple a wish, pick a gift from their registry or let them know about a money gift.</p>
+        <Link
+          className="btn btn-primary"
+          to={`/wedding/${wedding._id}?invite=${encodeURIComponent(inviteCode)}`}
+        >
           Visit the wedding page
         </Link>
       </section>

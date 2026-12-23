@@ -3,8 +3,10 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import DashboardOverview from "../components/dashboardOverview";
 import DashboardWedding from "../components/dashboardWedding";
 import DashboardGifts from "../components/dashboardGifts";
+import DashboardMoneyGifts from "../components/dashboardMoneyGifts";
 import DashboardInvites from "../components/dashboardInvites";
-import DashboardWishes from "../components/dashboardWishes";
+import DashboardWishes, { isPending } from "../components/dashboardWishes";
+import DashboardSongs from "../components/dashboardSongs";
 import DashboardAccount from "../components/dashboardAccount";
 import { apiGET, clearSession } from "../apis/service";
 import '../styles/coupleDashboard/styles.css';
@@ -15,6 +17,7 @@ const TABS = [
   { key: "gifts", label: "Gifts" },
   { key: "invites", label: "Invites" },
   { key: "wishes", label: "Wishes" },
+  { key: "songs", label: "Songs" },
   { key: "account", label: "Account" },
 ];
 
@@ -26,6 +29,7 @@ const summarize = ({ gifts, wishes, invites }) => ({
     booked: gifts.filter((g) => g.isBooked).length,
   },
   wishes: wishes.length,
+  wishesPending: wishes.filter(isPending).length,
   invites: {
     total: invites.length,
     pending: invites.filter((i) => i.rsvpStatus === "pending").length,
@@ -99,7 +103,7 @@ function CoupleDashboard() {
     );
   }
 
-  const { couple, wedding, gifts, wishes, invites } = dashboard;
+  const { couple, wedding, gifts, wishes, invites, moneyGifts = [] } = dashboard;
 
   return (
     <div className="container dashboard-container">
@@ -126,6 +130,9 @@ function CoupleDashboard() {
             {t.key === "invites" && stats.invites.pending > 0 && (
               <span className="tab-count">{stats.invites.pending}</span>
             )}
+            {t.key === "wishes" && stats.wishesPending > 0 && (
+              <span className="tab-count" title="Wishes waiting for approval">{stats.wishesPending}</span>
+            )}
           </button>
         ))}
       </nav>
@@ -138,23 +145,29 @@ function CoupleDashboard() {
         {tab === "wedding" && (
           <DashboardWedding
             wedding={wedding}
+            couple={couple}
             onSaved={(next) => update("wedding", next)}
           />
         )}
 
         {tab === "gifts" && (
-          <DashboardGifts
-            gifts={gifts}
-            onChange={(next) => update("gifts", next)}
-            onRefresh={fetchDashboard}
-          />
+          <>
+            <DashboardGifts
+              gifts={gifts}
+              onChange={(next) => update("gifts", next)}
+              onRefresh={fetchDashboard}
+            />
+            <DashboardMoneyGifts
+              moneyGifts={moneyGifts}
+              onChange={(next) => update("moneyGifts", next)}
+            />
+          </>
         )}
 
         {tab === "invites" && (
           <DashboardInvites
             invites={invites}
             wedding={wedding}
-            couple={couple}
             stats={stats.invites}
             onChange={(next) => update("invites", next)}
           />
@@ -163,9 +176,11 @@ function CoupleDashboard() {
         {tab === "wishes" && (
           <div className="dashboard-card">
             <h2>💌 Wishes Received</h2>
-            <DashboardWishes wishes={wishes} />
+            <DashboardWishes wishes={wishes} onChange={(next) => update("wishes", next)} />
           </div>
         )}
+
+        {tab === "songs" && <DashboardSongs invites={invites} />}
 
         {tab === "account" && (
           <DashboardAccount

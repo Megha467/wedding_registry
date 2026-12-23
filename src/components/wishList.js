@@ -7,10 +7,7 @@ function WishList({ wishes }) {
       {wishes.map((wish) => (
         <li key={wish._id}>
           <p>{wish.message}</p>
-          <small>
-            — {wish.senderName}
-            {wish.relation && ` (${wish.relation})`}
-          </small>
+          <small>— Anonymous</small>
         </li>
       ))}
     </ul>

@@ -2,11 +2,16 @@ import { useState } from "react";
 import { publicPOST } from "../apis/service";
 
 const MAX_MESSAGE = 1000;
-const EMPTY_FORM = { senderName: "", relation: "", message: "" };
+// An invited guest starts with their name and relation filled in (they can still edit them).
+const emptyForm = (guest) => ({
+  senderName: guest?.name || "",
+  relation: guest?.relation || "",
+  message: "",
+});
 
-function WishForm({ weddingId, onWishAdded }) {
+function WishForm({ weddingId, guest, onWishAdded }) {
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState(EMPTY_FORM);
+  const [form, setForm] = useState(() => emptyForm(guest));
   const [status, setStatus] = useState(null);
 
   const handleChange = (e) => {
@@ -34,9 +39,12 @@ function WishForm({ weddingId, onWishAdded }) {
         relation: form.relation.trim(),
         message: form.message.trim(),
       });
-      onWishAdded(wish);
-      setForm(EMPTY_FORM);
-      setStatus({ type: "success", message: "Your wish has been sent ❤️" });
+      onWishAdded?.(wish);
+      setForm(emptyForm(guest));
+      setStatus({
+        type: "success",
+        message: "Your wish has been sent ❤️ It will appear on this page once the couple approves it.",
+      });
     } catch (err) {
       setStatus({ type: "error", message: err.message });
     } finally {
@@ -78,6 +86,7 @@ function WishForm({ weddingId, onWishAdded }) {
       <button type="submit" disabled={loading}>
         {loading ? "Sending..." : "Send Wish"}
       </button>
+      <small className="char-count">Only the couple will see your name. Other guests see your wish as Anonymous.</small>
       {status && <p className={`form-status form-status--${status.type}`}>{status.message}</p>}
     </form>
   );

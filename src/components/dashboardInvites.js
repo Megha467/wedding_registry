@@ -3,7 +3,14 @@ import { apiDELETE, apiPOST, apiPUT } from "../apis/service";
 import { Modal, useConfirm } from "./modal";
 import { useToast } from "./toast";
 import CopyButton from "./copyButton";
-import { changedFields, formatDate, inviteUrl, isEmail, whatsappUrl } from "../utils/helpers";
+import {
+  changedFields,
+  downloadCsv,
+  formatDateTime,
+  formatShortDate,
+  inviteUrl,
+  isEmail,
+} from "../utils/helpers";
 
 const MAX_GUESTS = 20;
 
@@ -20,7 +27,15 @@ const STATUS_LABELS = {
   declined: "Declined",
 };
 
-const EMPTY_INVITE = { name: "", email: "", phone: "", relation: "", guestsCount: 1, note: "" };
+const EMPTY_INVITE = {
+  name: "",
+  email: "",
+  phone: "",
+  relation: "",
+  guestsCount: 1,
+  guestMessage: "",
+  note: "",
+};
 
 const toForm = (invite) => ({
   name: invite.name || "",
@@ -28,6 +43,7 @@ const toForm = (invite) => ({
   phone: invite.phone || "",
   relation: invite.relation || "",
   guestsCount: invite.guestsCount ?? 1,
+  guestMessage: invite.guestMessage || "",
   note: invite.note || "",
 });
 
@@ -120,6 +136,17 @@ function InviteForm({ initial = EMPTY_INVITE, submitLabel, onSubmit, onCancel })
         />
       </label>
       <label className="field field--wide">
+        <span>Message for the guest <small>(shown on their invite and in the email)</small></span>
+        <textarea
+          name="guestMessage"
+          value={values.guestMessage}
+          onChange={handleChange}
+          rows={2}
+          maxLength={500}
+          placeholder="e.g. We'd love you to sit with us at the family table!"
+        />
+      </label>
+      <label className="field field--wide">
         <span>Private note <small>(only you can see this)</small></span>
         <textarea name="note" value={values.note} onChange={handleChange} rows={2} maxLength={500} />
       </label>
@@ -201,7 +228,44 @@ function RsvpForm({ invite, onSubmit, onCancel }) {
   );
 }
 
-function DashboardInvites({ invites, wedding, couple, stats, onChange }) {
+const exportGuestList = (invites, wedding) => {
+  const rows = [
+    [
+      "Name",
+      "Relation",
+      "Email",
+      "Phone",
+      "Guests invited",
+      "RSVP",
+      "Guests attending",
+      "Replied on",
+      "Invite emailed on",
+      "Song request",
+      "Message for the guest",
+      "Private note",
+      "Invite link",
+    ],
+    ...invites.map((i) => [
+      i.name,
+      i.relation,
+      i.email,
+      i.phone,
+      i.guestsCount,
+      STATUS_LABELS[i.rsvpStatus] || i.rsvpStatus,
+      i.rsvpStatus === "attending" ? i.attendingCount : 0,
+      i.respondedAt ? formatDateTime(i.respondedAt) : "",
+      i.emailSentAt ? formatDateTime(i.emailSentAt) : "",
+      i.songRequest,
+      i.guestMessage,
+      i.note,
+      inviteUrl(i.inviteCode),
+    ]),
+  ];
+  const name = (wedding.title || "").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-");
+  downloadCsv(`${name || "wedding"}-guest-list.csv`, rows);
+};
+
+function DashboardInvites({ invites, wedding, stats, onChange }) {
   const showToast = useToast();
   const [confirm, confirmDialog] = useConfirm();
   const [filter, setFilter] = useState("all");
@@ -209,24 +273,62 @@ function DashboardInvites({ invites, wedding, couple, stats, onChange }) {
   const [editing, setEditing] = useState(null);
   const [settingRsvp, setSettingRsvp] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [sendingAll, setSendingAll] = useState(false);
 
   const replaceInvite = (invite) =>
     onChange((prev) => prev.map((i) => (i._id === invite._id ? invite : i)));
 
-  const inviteMessage = (invite) => {
-    const date = formatDate(wedding.date);
-    return (
-      `Hi ${invite.name}! 💌 You're invited to ${wedding.title || `${couple.coupleName}'s wedding`}` +
-      `${date ? ` on ${date}` : ""}${wedding.venue ? ` at ${wedding.venue}` : ""}.\n` +
-      `Please let us know if you can make it: ${inviteUrl(invite.inviteCode)}\n` +
-      `— ${couple.coupleName}`
-    );
+  const unsent = invites.filter((i) => i.email && !i.emailSentAt);
+
+  const sendEmail = async (invite) => {
+    if (invite.emailSentAt) {
+      const ok = await confirm({
+        title: "Send the invite again?",
+        message: `${invite.name} was already emailed on ${formatShortDate(invite.emailSentAt)}. Send it to ${invite.email} again?`,
+        confirmLabel: "Send again",
+      });
+      if (!ok) return;
+    }
+
+    setBusyId(invite._id);
+    try {
+      replaceInvite(await apiPOST(`api/dashboard/invites/${invite._id}/send`));
+      showToast(`Invite emailed to ${invite.name}`);
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      setBusyId(null);
+    }
   };
 
-  const mailtoUrl = (invite) =>
-    `mailto:${invite.email}?subject=${encodeURIComponent(
-      `You're invited: ${wedding.title || couple.coupleName}`
-    )}&body=${encodeURIComponent(inviteMessage(invite))}`;
+  const sendAllUnsent = async () => {
+    const ok = await confirm({
+      title: `Email ${unsent.length} ${unsent.length === 1 ? "invite" : "invites"}?`,
+      message: "Everyone with an email address who hasn't been emailed yet will get their invitation card and RSVP link.",
+      confirmLabel: "Send emails",
+    });
+    if (!ok) return;
+
+    setSendingAll(true);
+    try {
+      const { sent, failed } = await apiPOST("api/dashboard/invites/send-unsent");
+      const byId = new Map(sent.map((i) => [i._id, i]));
+      onChange((prev) => prev.map((i) => byId.get(i._id) || i));
+
+      if (failed.length === 0) {
+        showToast(`Sent ${sent.length} ${sent.length === 1 ? "invite" : "invites"} ✉️`);
+      } else {
+        showToast(
+          `Sent ${sent.length}, failed ${failed.length} (${failed.map((f) => f.name).join(", ")}): ${failed[0].error}`,
+          "error"
+        );
+      }
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      setSendingAll(false);
+    }
+  };
 
   const addInvite = async (values) => {
     const payload = toPayload(values);
@@ -284,9 +386,21 @@ function DashboardInvites({ invites, wedding, couple, stats, onChange }) {
     <div className="dashboard-card">
       <div className="card-header">
         <h2>✉️ Invites</h2>
-        <button className="btn btn-primary" onClick={() => setShowAdd((v) => !v)}>
-          {showAdd ? "Close" : "+ Add invite"}
-        </button>
+        <div className="card-header__actions">
+          {unsent.length > 0 && (
+            <button className="btn btn-secondary" onClick={sendAllUnsent} disabled={sendingAll}>
+              {sendingAll ? "Sending..." : `📧 Email all unsent (${unsent.length})`}
+            </button>
+          )}
+          {invites.length > 0 && (
+            <button className="btn btn-secondary" onClick={() => exportGuestList(invites, wedding)}>
+              ⬇ Export guest list
+            </button>
+          )}
+          <button className="btn btn-primary" onClick={() => setShowAdd((v) => !v)}>
+            {showAdd ? "Close" : "+ Add invite"}
+          </button>
+        </div>
       </div>
 
       {showAdd && (
@@ -315,7 +429,7 @@ function DashboardInvites({ invites, wedding, couple, stats, onChange }) {
       {visible.length === 0 ? (
         <p className="muted">
           {invites.length === 0
-            ? "No invites yet. Add a guest above to get a personal RSVP link to share."
+            ? "No invites yet. Add a guest with their email above, then send them their invitation card."
             : "No invites match this filter."}
         </p>
       ) : (
@@ -329,6 +443,7 @@ function DashboardInvites({ invites, wedding, couple, stats, onChange }) {
                 <th>Guests</th>
                 <th>RSVP</th>
                 <th>Attending</th>
+                <th>Emailed</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -353,7 +468,24 @@ function DashboardInvites({ invites, wedding, couple, stats, onChange }) {
                         {STATUS_LABELS[invite.rsvpStatus] || invite.rsvpStatus}
                       </span>
                     </td>
-                    <td>{invite.rsvpStatus === "attending" ? invite.attendingCount : "-"}</td>
+                    <td>
+                      {invite.rsvpStatus === "attending" ? invite.attendingCount : "-"}
+                      {invite.songRequest && (
+                        <div className="cell-note" title="Song request for the DJ">🎵 {invite.songRequest}</div>
+                      )}
+                    </td>
+                    <td className="cell-sent">
+                      {invite.emailSentAt ? (
+                        <span title={formatDateTime(invite.emailSentAt)}>
+                          ✓ {formatShortDate(invite.emailSentAt)}
+                          {invite.emailSentCount > 1 && <small> ({invite.emailSentCount}×)</small>}
+                        </span>
+                      ) : invite.email ? (
+                        <span className="muted-text">Not yet</span>
+                      ) : (
+                        <span className="muted-text" title="Add an email address to send the invite">No email</span>
+                      )}
+                    </td>
                     <td>
                       <div className="row-actions">
                         <CopyButton
@@ -361,18 +493,14 @@ function DashboardInvites({ invites, wedding, couple, stats, onChange }) {
                           label="Copy link"
                           className="btn btn-sm btn-secondary"
                         />
-                        <a
-                          className="btn btn-sm btn-whatsapp"
-                          href={whatsappUrl(inviteMessage(invite))}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          WhatsApp
-                        </a>
                         {invite.email && (
-                          <a className="btn btn-sm btn-secondary" href={mailtoUrl(invite)}>
-                            Email
-                          </a>
+                          <button
+                            className="btn btn-sm btn-primary"
+                            onClick={() => sendEmail(invite)}
+                            disabled={busy || sendingAll}
+                          >
+                            {busy ? "..." : invite.emailSentAt ? "Resend" : "Send email"}
+                          </button>
                         )}
                         <button className="btn btn-sm btn-secondary" onClick={() => setSettingRsvp(invite)} disabled={busy}>
                           Set RSVP

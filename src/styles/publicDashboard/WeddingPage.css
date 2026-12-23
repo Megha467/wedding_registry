@@ -307,3 +307,11 @@ section h2 {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* ===== Money gift ===== */
+.money-gift__intro {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}

@@ -1,6 +1,6 @@
 import GiftItem from "./giftItem";
 
-function GiftList({ weddingId, gifts, setGifts }) {
+function GiftList({ weddingId, gifts, setGifts, guestName }) {
   const handleGiftChange = (updatedGift) => {
     setGifts((prev) =>
       prev.map((gift) => (gift._id === updatedGift._id ? updatedGift : gift))
@@ -23,6 +23,7 @@ function GiftList({ weddingId, gifts, setGifts }) {
           key={gift._id}
           weddingId={weddingId}
           gift={gift}
+          guestName={guestName}
           onChange={handleGiftChange}
           onRemoved={handleGiftRemoved}
         />

@@ -3,11 +3,11 @@ import { publicPOST } from "../apis/service";
 import { formatPrice } from "../utils/helpers";
 import { useToast } from "./toast";
 
-function GiftItem({ weddingId, gift, onChange, onRemoved }) {
+function GiftItem({ weddingId, gift, guestName = "", onChange, onRemoved }) {
   const showToast = useToast();
   const [loading, setLoading] = useState(false);
   const [showInput, setShowInput] = useState(false);
-  const [bookedBy, setBookedBy] = useState("");
+  const [bookedBy, setBookedBy] = useState(guestName);
   const [error, setError] = useState("");
 
   const handleBook = async (e) => {
@@ -28,7 +28,7 @@ function GiftItem({ weddingId, gift, onChange, onRemoved }) {
       );
       onChange(updatedGift);
       setShowInput(false);
-      setBookedBy("");
+      setBookedBy(guestName);
       showToast(`Thank you! “${gift.name}” is booked for you 🎁`);
     } catch (err) {
       if (err.status === 409) {
@@ -85,7 +85,7 @@ function GiftItem({ weddingId, gift, onChange, onRemoved }) {
               className="btn-ghost"
               onClick={() => {
                 setShowInput(false);
-                setBookedBy("");
+                setBookedBy(guestName);
                 setError("");
               }}
             >

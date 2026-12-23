@@ -1,0 +1,178 @@
+/* ===== Invitation card ===== */
+/* Each design only sets these variables; colors match the backend's cardTemplates.js. */
+.inv-card {
+  --inv-bg: #fdf2f4;
+  --inv-paper: #ffffff;
+  --inv-accent: #c94a63;
+  --inv-ink: #3a3335;
+  --inv-muted: #8b6f75;
+  --inv-font: Georgia, "Times New Roman", serif;
+
+  background: var(--inv-bg);
+  border-radius: 18px;
+  padding: 18px;
+  margin: 0 auto 28px;
+  max-width: 560px;
+  font-family: var(--inv-font);
+}
+
+.inv-card__inner {
+  background: var(--inv-paper);
+  color: var(--inv-ink);
+  border: 1px solid var(--inv-accent);
+  outline: 1px solid var(--inv-accent);
+  outline-offset: -8px;
+  border-radius: 12px;
+  padding: 44px 28px 40px;
+  text-align: center;
+}
+
+.inv-card__ornament {
+  margin: 0 0 18px;
+  color: var(--inv-accent);
+  font-size: 1.15rem;
+  letter-spacing: 4px;
+}
+
+.inv-card__eyebrow {
+  margin: 0;
+  color: var(--inv-muted);
+  font-size: 0.78rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  line-height: 1.6;
+}
+
+.inv-card__names {
+  margin: 14px 0 6px;
+  color: var(--inv-ink);
+  font-family: var(--inv-font);
+  font-size: 2.2rem;
+  font-weight: normal;
+  line-height: 1.2;
+}
+
+.inv-card__title {
+  margin: 0;
+  color: var(--inv-muted);
+  font-style: italic;
+}
+
+.inv-card__divider {
+  width: 60px;
+  height: 1px;
+  background: var(--inv-accent);
+  margin: 22px auto;
+}
+
+.inv-card__when {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.inv-card__venue {
+  margin: 0;
+  color: var(--inv-muted);
+}
+
+.inv-card__description {
+  margin: 20px 0 0;
+  color: var(--inv-muted);
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+/* ---- Designs ---- */
+.inv-card--classic {
+  --inv-bg: #f5efe1;
+  --inv-paper: #fffdf7;
+  --inv-accent: #a8842f;
+  --inv-ink: #2f2a24;
+  --inv-muted: #7d7260;
+}
+
+.inv-card--minimal {
+  --inv-bg: #f4f4f4;
+  --inv-paper: #ffffff;
+  --inv-accent: #222222;
+  --inv-ink: #222222;
+  --inv-muted: #777777;
+  --inv-font: "Helvetica Neue", Arial, sans-serif;
+}
+
+.inv-card--minimal .inv-card__inner {
+  outline: none;
+  border-radius: 0;
+}
+
+.inv-card--minimal .inv-card__names {
+  font-weight: 300;
+  letter-spacing: 1px;
+}
+
+.inv-card--royal {
+  --inv-bg: #2a1636;
+  --inv-paper: #3b1f4a;
+  --inv-accent: #e2c275;
+  --inv-ink: #fbf3e4;
+  --inv-muted: #cdb9d6;
+}
+
+/* ---- Small version for the template picker ---- */
+.inv-card--preview {
+  padding: 8px;
+  margin: 0;
+  border-radius: 10px;
+}
+
+.inv-card--preview .inv-card__inner {
+  padding: 18px 10px;
+  outline-offset: -4px;
+}
+
+.inv-card--preview .inv-card__ornament {
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+}
+
+.inv-card--preview .inv-card__eyebrow {
+  font-size: 0.5rem;
+  letter-spacing: 1.5px;
+}
+
+.inv-card--preview .inv-card__names {
+  font-size: 1rem;
+  margin: 8px 0 4px;
+}
+
+.inv-card--preview .inv-card__divider {
+  margin: 10px auto;
+  width: 36px;
+}
+
+.inv-card--preview .inv-card__when,
+.inv-card--preview .inv-card__venue {
+  font-size: 0.62rem;
+}
+
+/* A short taste of the description: at most 3 lines in the thumbnail. */
+.inv-card--preview .inv-card__description {
+  margin-top: 8px;
+  font-size: 0.55rem;
+  line-height: 1.4;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 480px) {
+  .inv-card:not(.inv-card--preview) .inv-card__inner {
+    padding: 34px 18px 30px;
+  }
+
+  .inv-card:not(.inv-card--preview) .inv-card__names {
+    font-size: 1.7rem;
+  }
+}
