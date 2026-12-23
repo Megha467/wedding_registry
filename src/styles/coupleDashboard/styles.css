@@ -270,10 +270,6 @@ body {
   color: inherit;
 }
 
-.dashboard-table .row-actions a.btn-whatsapp {
-  color: #fff;
-}
-
 /* ===== Invites ===== */
 .summary-line {
   margin: 0 0 12px;
@@ -406,4 +402,152 @@ body {
   .stat-card__value {
     font-size: 1.4rem;
   }
+}
+
+/* ===== Wedding details: RSVP deadline & card design ===== */
+.field-hint {
+  font-weight: 400;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.template-picker {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.template-picker legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.template-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.template-option:hover {
+  border-color: var(--rose);
+}
+
+.template-option--active {
+  border-color: var(--rose-dark);
+  box-shadow: var(--shadow);
+}
+
+.template-option:focus-within {
+  outline: 2px solid var(--rose);
+  outline-offset: 2px;
+}
+
+/* The whole card is the radio button; hide the native circle. */
+.field .template-option input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.template-option__label {
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.template-option--active .template-option__label::before {
+  content: "✓ ";
+  color: var(--rose-dark);
+}
+
+/* ===== Invites: header actions & emailed column ===== */
+.card-header {
+  flex-wrap: wrap;
+}
+
+.card-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cell-sent {
+  font-size: 0.82rem;
+  white-space: nowrap;
+  color: var(--green);
+}
+
+.muted-text {
+  color: var(--muted);
+}
+
+/* ===== Wishes: approval ===== */
+.wishes-heading {
+  margin: 18px 0 8px;
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.wishes-heading:first-child {
+  margin-top: 0;
+}
+
+.dashboard-wishes li.wish--pending {
+  background: #fff;
+  border: 2px dashed var(--gold);
+}
+
+.dashboard-wishes .row-actions {
+  margin-top: 10px;
+}
+
+/* ===== Song requests ===== */
+.song-list {
+  margin: 0;
+  padding-left: 1.6em;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.song-list__item {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.song-list__item::marker {
+  color: var(--muted);
+}
+
+.song-list__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.song-list__title {
+  overflow-wrap: anywhere;
+}
+
+.song-list__guests {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
 }

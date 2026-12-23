@@ -1,5 +1,5 @@
 import CopyButton from "./copyButton";
-import { formatDate, weddingUrl, whatsappUrl } from "../utils/helpers";
+import { weddingUrl } from "../utils/helpers";
 
 function StatCard({ label, value, detail }) {
   return (
@@ -11,12 +11,8 @@ function StatCard({ label, value, detail }) {
   );
 }
 
-function DashboardOverview({ wedding, couple, stats }) {
+function DashboardOverview({ wedding, stats }) {
   const link = weddingUrl(wedding._id);
-  const date = formatDate(wedding.date);
-  const shareText =
-    `${wedding.title || `${couple.coupleName}'s wedding`}${date ? ` on ${date}` : ""}! 💍\n` +
-    `Send us your wishes and see our gift registry here: ${link}`;
 
   return (
     <>
@@ -25,9 +21,17 @@ function DashboardOverview({ wedding, couple, stats }) {
           label="Gifts booked"
           value={`${stats.gifts.booked} / ${stats.gifts.total}`}
         />
-        <StatCard label="Wishes received" value={stats.wishes} />
         <StatCard
-          label="Invites sent"
+          label="Wishes received"
+          value={stats.wishes}
+          detail={
+            stats.wishesPending > 0 && (
+              <span className="badge badge--pending">{stats.wishesPending} to approve</span>
+            )
+          }
+        />
+        <StatCard
+          label="Invites"
           value={stats.invites.total}
           detail={
             <>
@@ -57,14 +61,6 @@ function DashboardOverview({ wedding, couple, stats }) {
             aria-label="Wedding page link"
           />
           <CopyButton text={link} label="Copy link" className="btn btn-primary" />
-          <a
-            className="btn btn-whatsapp"
-            href={whatsappUrl(shareText)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            WhatsApp
-          </a>
           <a className="btn btn-secondary" href={link} target="_blank" rel="noopener noreferrer">
             Open
           </a>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { publicPOST, saveSession } from "../apis/service";
+import { homeFor } from "../components/requireAuth";
 import '../styles/login/auth.css';
 
 function Login() {
@@ -26,7 +27,7 @@ function Login() {
     try {
       const res = await publicPOST("api/auth/login", form);
       saveSession(res);
-      navigate("/dashboard");
+      navigate(homeFor(res.user));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -37,7 +38,7 @@ function Login() {
   return (
     <div className="auth-container">
       <form className="auth-card" onSubmit={handleSubmit}>
-        <h2>Couple Login</h2>
+        <h2>Login</h2>
 
         <input
           type="email"

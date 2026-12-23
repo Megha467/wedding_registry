@@ -6,6 +6,8 @@ import CoupleDashboard from './pages/coupleDashboard';
 import InvitePage from './pages/invitePage';
 import Login from './pages/login';
 import Signup from './pages/signup';
+import AdminDashboard from './pages/adminDashboard';
+import NotFound from './components/notFound';
 import RequireAuth from './components/requireAuth';
 import { ToastProvider } from './components/toast';
 
@@ -26,10 +28,25 @@ function App() {
           <Route
             path="/dashboard"
             element={
-              <RequireAuth>
+              <RequireAuth role="couple">
                 <CoupleDashboard />
               </RequireAuth>
             }
+          />
+
+          {/* Admin */}
+          <Route
+            path="/admin"
+            element={
+              <RequireAuth role="admin">
+                <AdminDashboard />
+              </RequireAuth>
+            }
+          />
+
+          <Route
+            path="*"
+            element={<NotFound title="Page not found" message="This page doesn't exist." />}
           />
         </Routes>
       </BrowserRouter>

@@ -1,16 +1,31 @@
 import { useState } from "react";
 import { apiPUT } from "../apis/service";
-import { changedFields, toDateInput } from "../utils/helpers";
+import { browserTimeZone, changedFields, timeZoneOptions, toDateInput } from "../utils/helpers";
+import InvitationCard, { CARD_TEMPLATES } from "./invitationCard";
 
 const toForm = (wedding) => ({
   title: wedding.title || "",
   date: toDateInput(wedding.date),
+  time: wedding.time || "",
+  timeZone: wedding.timeZone || "",
   venue: wedding.venue || "",
   description: wedding.description || "",
+  cardTemplate: wedding.cardTemplate || "floral",
+  rsvpDeadline: toDateInput(wedding.rsvpDeadline),
 });
 
-function DashboardWedding({ wedding, onSaved }) {
-  const [form, setForm] = useState(() => toForm(wedding));
+// A wedding without a time zone yet starts with the browser's, saved with the next save.
+const initialForm = (wedding) => {
+  const form = toForm(wedding);
+  return form.timeZone ? form : { ...form, timeZone: browserTimeZone() };
+};
+
+function DashboardWedding({ wedding, couple, onSaved }) {
+  const [form, setForm] = useState(() => initialForm(wedding));
+  const [zones] = useState(() => {
+    const options = timeZoneOptions();
+    return form.timeZone && !options.includes(form.timeZone) ? [form.timeZone, ...options] : options;
+  });
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState(null); // { type, message }
 
@@ -25,6 +40,10 @@ function DashboardWedding({ wedding, onSaved }) {
 
     if (!form.title.trim()) {
       setStatus({ type: "error", message: "Title is required" });
+      return;
+    }
+    if (form.rsvpDeadline && form.date && form.rsvpDeadline > form.date) {
+      setStatus({ type: "error", message: "The RSVP deadline must be on or before the wedding date" });
       return;
     }
 
@@ -64,6 +83,21 @@ function DashboardWedding({ wedding, onSaved }) {
         </label>
 
         <label className="field">
+          <span>Time</span>
+          <input type="time" name="time" value={form.time} onChange={handleChange} />
+        </label>
+
+        <label className="field">
+          <span>Time zone</span>
+          <select name="timeZone" value={form.timeZone} onChange={handleChange}>
+            <option value="">Not set</option>
+            {zones.map((zone) => (
+              <option key={zone} value={zone}>{zone.replace(/_/g, " ")}</option>
+            ))}
+          </select>
+        </label>
+
+        <label className="field">
           <span>Venue</span>
           <input
             name="venue"
@@ -83,6 +117,41 @@ function DashboardWedding({ wedding, onSaved }) {
             placeholder="A note for your guests: schedule, dress code, directions..."
           />
         </label>
+
+        <label className="field">
+          <span>RSVP deadline</span>
+          <input type="date" name="rsvpDeadline" value={form.rsvpDeadline} onChange={handleChange} />
+          <small className="field-hint">
+            Guests can reply or change their answer until the end of this day. Leave empty for no deadline.
+          </small>
+        </label>
+
+        <fieldset className="field field--wide template-picker">
+          <legend>Invitation card design</legend>
+          <small className="field-hint">Guests see this card on their invite page and in the invite email.</small>
+          <div className="template-grid">
+            {CARD_TEMPLATES.map((t) => (
+              <label
+                key={t.key}
+                className={`template-option ${form.cardTemplate === t.key ? "template-option--active" : ""}`}
+              >
+                <input
+                  type="radio"
+                  name="cardTemplate"
+                  value={t.key}
+                  checked={form.cardTemplate === t.key}
+                  onChange={handleChange}
+                />
+                <InvitationCard
+                  preview
+                  template={t.key}
+                  wedding={{ ...form, coupleName: couple?.coupleName }}
+                />
+                <span className="template-option__label">{t.label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
         <div className="form-actions field--wide">
           <button type="submit" className="btn btn-primary" disabled={saving}>
